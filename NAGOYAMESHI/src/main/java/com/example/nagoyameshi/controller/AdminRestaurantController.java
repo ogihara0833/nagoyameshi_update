@@ -1,11 +1,14 @@
 package com.example.nagoyameshi.controller;
 
 import java.time.DayOfWeek;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Controller;
@@ -43,16 +46,28 @@ public class AdminRestaurantController {
     @GetMapping
     public String index(
         @RequestParam(name = "keyword", required = false) String keyword,
+        @RequestParam(name = "sortHolidays", required = false, defaultValue = "false") boolean sortHolidays,
         @PageableDefault(size = 10) Pageable pageable,
         Model model
     ) {
-        model.addAttribute("restaurantPage", 
-            keyword == null || keyword.isBlank()
-                ? restaurantService.findAll(pageable)
-                : restaurantService.searchByName(keyword, pageable));
+        Page<Restaurant> restaurantPage;
+
+        if (keyword == null || keyword.isBlank()) {
+            restaurantPage = sortHolidays
+                ? restaurantService.findAllSortedByHolidays(pageable)
+                : restaurantService.findAll(pageable);
+        } else {
+            restaurantPage = sortHolidays
+                ? restaurantService.searchByNameSortedByHolidays(keyword, pageable)
+                : restaurantService.searchByName(keyword, pageable);
+        }
+
+        model.addAttribute("restaurantPage", restaurantPage);
         model.addAttribute("keyword", keyword);
+        model.addAttribute("sortHolidays", sortHolidays); 
         return "admin/restaurants/index";
     }
+
 
     @GetMapping("/register")
     public String registerForm(Model model) {
@@ -107,10 +122,10 @@ public class AdminRestaurantController {
         	    .postalCode(restaurant.getPostalCode())
         	    .address(restaurant.getAddress())
         	    .phoneNumber(restaurant.getPhoneNumber())
-        	    .holidays(restaurant.getHolidays())
         	    .imageName(restaurant.getImageName())
         	    .menuImageName(restaurant.getMenuImageName())
         	    .isFeatured(restaurant.getIsFeatured())
+        	    .closedDays(new HashSet<>(restaurant.getHolidays()))
         	    .build();
 
         model.addAttribute("restaurantEditForm", form);
@@ -142,10 +157,19 @@ public class AdminRestaurantController {
         if (bindingResult.hasErrors()) {
             model.addAttribute("restaurantEditForm", form);
             model.addAttribute("categoryList", categoryRepository.findAll());
+            model.addAttribute("daysOfWeek", DayOfWeek.values()); 
             return "admin/restaurants/edit";
         }
       
         existing.setIsFeatured(Boolean.TRUE.equals(form.getIsFeatured()));
+        existing.setHolidays(new ArrayList<>(form.getClosedDays())); 
+        
+        if (form.getMainImageFile() != null && !form.getMainImageFile().isEmpty()) {
+            restaurantService.deleteFileIfExists(existing.getImageName());
+        }
+        if (form.getMenuImageFile() != null && !form.getMenuImageFile().isEmpty()) {
+            restaurantService.deleteFileIfExists(existing.getMenuImageName());
+        }
         
         restaurantService.update(form);
         redirectAttributes.addFlashAttribute("successMessage", "店舗情報を更新しました！");
@@ -177,12 +201,13 @@ public class AdminRestaurantController {
         
         return "redirect:/admin/restaurants/" + id + "/edit";
     }
-     @PostMapping("/{id}/delete")
+    
+    @PostMapping("/{id}/delete")
     public String delete(
         @PathVariable("id") Integer id,
         RedirectAttributes redirectAttributes
     ) {
-        restaurantRepository.deleteById(id);
+        restaurantService.deleteById(id); 
         redirectAttributes.addFlashAttribute("successMessage", "店舗情報を削除しました！");
         return "redirect:/admin/restaurants";
     }

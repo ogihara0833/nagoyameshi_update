@@ -5,6 +5,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.DayOfWeek;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -84,7 +87,7 @@ public class RestaurantService {
         restaurant.setDinnerPriceMin(form.getDinnerPriceMin());
         restaurant.setDinnerPriceMax(form.getDinnerPriceMax());
         
-        restaurant.setHolidays(form.getHolidays());
+        restaurant.setHolidays(new ArrayList<>(form.getClosedDays()));
 
         restaurantRepository.save(restaurant);
     }
@@ -118,7 +121,7 @@ public class RestaurantService {
         String menuImageName = storeImageOrFallback(form.getMenuImageFile(), form.getMenuImageName());
         restaurant.setMenuImageName(menuImageName);
         
-        restaurant.setHolidays(form.getHolidays());
+        restaurant.setHolidays(new ArrayList<>(form.getClosedDays()));
 
         restaurantRepository.save(restaurant);
     }
@@ -143,16 +146,33 @@ public class RestaurantService {
     // ファイル保存処理
     public void saveFile(MultipartFile file, Path path) {
         try {
-            Files.createDirectories(path.getParent()); // storage フォルダがなければ作成
-            Files.copy(file.getInputStream(), path);
-            
-            Path deployPath = Paths.get("target/classes/static/storage/", path.getFileName().toString());
-            Files.createDirectories(deployPath.getParent());
-            Files.copy(file.getInputStream(), deployPath, StandardCopyOption.REPLACE_EXISTING);
-            
+            Files.createDirectories(path.getParent());
+            Files.copy(file.getInputStream(), path, StandardCopyOption.REPLACE_EXISTING); // ← これだけでOK
         } catch (IOException e) {
             throw new RuntimeException("ファイル保存に失敗しました: " + path.toString(), e);
         }
+    }
+    
+    //編集で更新したときに古い画像を削除
+    public void deleteFileIfExists(String fileName) {
+        if (fileName == null || fileName.isBlank()) return;
+        try {
+            Path path = Paths.get(UPLOAD_DIR + fileName);
+            Files.deleteIfExists(path); 
+        } catch (IOException e) {
+            System.err.println("画像削除失敗: " + fileName);
+        }
+    }
+    
+    @Transactional
+    public void deleteById(Integer id) {
+        Restaurant restaurant = restaurantRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("対象店舗が存在しません"));
+
+        deleteFileIfExists(restaurant.getImageName());
+        deleteFileIfExists(restaurant.getMenuImageName());
+
+        restaurantRepository.deleteById(id);
     }
     
     public Page<Restaurant> findAll(Pageable pageable) {
@@ -163,4 +183,15 @@ public class RestaurantService {
         return restaurantRepository.findByNameContainingIgnoreCase(keyword, pageable);
     }
 
+    public Page<Restaurant> searchByNameSortedByHolidays(String keyword, Pageable pageable) {
+        Page<Restaurant> page = restaurantRepository.findByNameContainingIgnoreCase(keyword, pageable);
+        page.forEach(r -> r.getHolidays().sort(Comparator.comparingInt(DayOfWeek::getValue)));
+        return page;
+    }
+
+    public Page<Restaurant> findAllSortedByHolidays(Pageable pageable) {
+        Page<Restaurant> page = restaurantRepository.findAllByOrderByIdAsc(pageable);
+        page.forEach(r -> r.getHolidays().sort(Comparator.comparingInt(DayOfWeek::getValue)));
+        return page;
+    }
 }

@@ -140,9 +140,21 @@
 				</div>
 
 				<!-- 定休日 -->
-				<div class="mb-4">
-				  <label for="holiday" class="form-label">定休日</label>
-				  <input type="text" class="form-control" id="holiday" th:field="*{holiday}">
+				<div class="mb-3">
+				  <label class="form-label">定休日</label>
+				  <div class="d-flex flex-wrap gap-2">
+				    <div th:each="day : ${T(java.time.DayOfWeek).values()}">
+				      <input type="checkbox"
+				             th:id="'holiday-' + ${day.name()}"
+				             th:name="closedDays"
+				             th:value="${day.name()}"
+				             class="form-check-input" />
+				      <label th:for="'holiday-' + ${day.name()}"
+				             th:text="${day.getDisplayName(T(java.time.format.TextStyle).SHORT, T(java.util.Locale).JAPAN)}"
+				             class="form-check-label me-3"></label>
+				    </div>
+				  </div>
+				  <div class="text-danger small mt-1" th:if="${#fields.hasErrors('closedDays')}" th:errors="*{closedDays}"></div>
 				</div>
 
                 <!-- 登録ボタン -->

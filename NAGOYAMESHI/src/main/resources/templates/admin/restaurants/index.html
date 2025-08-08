@@ -40,6 +40,7 @@
 				    <th>ジャンル</th>
 				    <th>価格帯</th>
 				    <th>営業時間</th>
+					<th>定休日</th>
 				    <th></th>
 				    <th></th>
 				  </tr>
@@ -63,6 +64,11 @@
 					  <br th:if="${restaurant.dinnerPriceMin != null and restaurant.dinnerPriceMax != null}" />
 					  <span th:if="${restaurant.dinnerPriceMin != null and restaurant.dinnerPriceMax != null}"
 					        th:text="'夜：' + ${restaurant.dinnerPriceMin} + '〜' + ${restaurant.dinnerPriceMax} + '円'"></span>
+					</td>
+					<td>
+					  <span th:if="${#lists.isEmpty(restaurant.holidays)}">なし</span>
+					  <span th:each="day : ${restaurant.holidays}" 
+					        th:text="${day.getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).JAPANESE)} + ' '"></span>
 					</td>
                     <td>
 						<a class="btn btn-sm btn-outline-primary"

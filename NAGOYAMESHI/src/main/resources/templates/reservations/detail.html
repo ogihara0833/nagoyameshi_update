@@ -23,13 +23,31 @@
               <p><strong>予約時間：</strong> <span th:text="${#temporals.format(reservation.visitTime, 'HH:mm')}">19:00</span></p>
               <p><strong>人数：</strong> <span th:text="${reservation.numberOfPeople}">2</span> 名</p>
               <hr>
-              <p><strong>定休日：</strong> <span th:text="${restaurant.holiday}">なし</span></p>
-              <p><strong>昼営業時間：</strong>
-                <span th:text="${#temporals.format(restaurant.lunchStart, 'HH:mm')} + '〜' + ${#temporals.format(restaurant.lunchEnd, 'HH:mm')}"></span>
-              </p>
-              <p><strong>夜営業時間：</strong>
-                <span th:text="${#temporals.format(restaurant.dinnerStart, 'HH:mm')} + '〜' + ${#temporals.format(restaurant.dinnerEnd, 'HH:mm')}"></span>
-              </p>
+			  <p><strong>定休日：</strong>
+			    <span th:if="${restaurant.holidays != null and !restaurant.holidays.isEmpty()}">
+			      <span th:each="day, iterStat : ${restaurant.holidays}">
+			        <span th:text="${day.getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).JAPANESE)}"></span>
+			        <span th:if="${!iterStat.last}">、</span>
+			      </span>
+			    </span>
+			    <span th:if="${restaurant.holidays == null or restaurant.holidays.isEmpty()}">なし</span>
+			  </p>
+			  <p><strong>昼営業時間：</strong>
+			    <span th:if="${restaurant.lunchStart != null and restaurant.lunchEnd != null}"
+			          th:text="${#temporals.format(restaurant.lunchStart, 'HH:mm')} + '〜' + ${#temporals.format(restaurant.lunchEnd, 'HH:mm')}">
+			    </span>
+			    <span th:unless="${restaurant.lunchStart != null and restaurant.lunchEnd != null}" class="text-muted">
+			      未設定
+			    </span>
+			  </p>
+			  <p><strong>夜営業時間：</strong>
+			    <span th:if="${restaurant.dinnerStart != null and restaurant.dinnerEnd != null}"
+			          th:text="${#temporals.format(restaurant.dinnerStart, 'HH:mm')} + '〜' + ${#temporals.format(restaurant.dinnerEnd, 'HH:mm')}">
+			    </span>
+			    <span th:unless="${restaurant.dinnerStart != null and restaurant.dinnerEnd != null}" class="text-muted">
+			      未設定
+			    </span>
+			  </p>
               <p><strong>住所：</strong> <span th:text="${restaurant.address}">兵庫県佐々木市松本町西之園6-3-10</span></p>
               <p><strong>電話番号：</strong> <span th:text="${restaurant.phoneNumber}">09662-5-7881</span></p>
             </div>

@@ -81,6 +81,8 @@ public class RestaurantController {
             Optional<Favorite> favoriteOpt = favoriteService.findFavoriteByUserAndRestaurant(user, restaurant);
             model.addAttribute("isFavorite", favoriteOpt.isPresent());
             model.addAttribute("favorite", favoriteOpt.orElse(null));
+            model.addAttribute("closedDays", restaurant.getHolidays());
+
 
             hasUserAlreadyReviewed = reviewService.hasUserAlreadyReviewed(restaurant, user);
             model.addAttribute("hasUserAlreadyReviewed", hasUserAlreadyReviewed);

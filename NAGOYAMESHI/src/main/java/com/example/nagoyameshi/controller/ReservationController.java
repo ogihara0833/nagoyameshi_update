@@ -1,7 +1,8 @@
 package com.example.nagoyameshi.controller;
 
-import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import jakarta.validation.Valid;
 
@@ -49,12 +50,37 @@ public class ReservationController {
         ReservationForm form = new ReservationForm();
         form.setRestaurantId(restaurantId);
         model.addAttribute("reservationForm", form);
+
         Restaurant restaurant = restaurantService.findById(restaurantId)
-        	    .orElseThrow(() -> new IllegalArgumentException("店舗が見つかりません"));
-        	model.addAttribute("restaurant", restaurant);
+            .orElseThrow(() -> new IllegalArgumentException("店舗が見つかりません"));
+
+        model.addAttribute("restaurant", restaurant);
+        model.addAttribute("minutes", Arrays.asList(0, 30));
+
+        // ☀ 昼時間リスト
+        if (restaurant.getLunchStart() != null && restaurant.getLunchEnd() != null) {
+            List<Integer> lunchHours =
+                IntStream.range(restaurant.getLunchStart().getHour(), restaurant.getLunchEnd().getHour())
+                         .boxed()
+                         .toList();
+            model.addAttribute("lunchHours", lunchHours);
+        } else {
+            model.addAttribute("lunchUnavailable", true);
+        }
+
+        // 🌙 夜時間リスト
+        if (restaurant.getDinnerStart() != null && restaurant.getDinnerEnd() != null) {
+            List<Integer> dinnerHours =
+                IntStream.range(restaurant.getDinnerStart().getHour(), restaurant.getDinnerEnd().getHour())
+                         .boxed()
+                         .toList();
+            model.addAttribute("dinnerHours", dinnerHours);
+        } else {
+            model.addAttribute("dinnerUnavailable", true);
+        }
+
         return "reservations/form";
     }
-
 
     @PostMapping
     public String createReservation(@ModelAttribute @Valid ReservationForm form,
@@ -75,28 +101,17 @@ public class ReservationController {
             return "reservations/confirm";
         }
 
-        LocalTime time = form.getVisitTime();
+        if (reservationService.isHoliday(restaurant, form.getVisitDate().getDayOfWeek())) {
+            result.rejectValue("visitDate", null, "定休日のため予約できません");
+            model.addAttribute("restaurant", restaurant);
+            return "reservations/confirm";
+        }
 
-
-     LocalTime lunchStart = restaurant.getLunchStart();
-     LocalTime lunchEnd = restaurant.getLunchEnd();
-     LocalTime dinnerStart = restaurant.getDinnerStart();
-     LocalTime dinnerEnd = restaurant.getDinnerEnd();
-
-     boolean isWithinLunch = lunchStart != null && lunchEnd != null
-    		    && time != null
-    		    && !time.isBefore(lunchStart) && time.isBefore(lunchEnd);
-
-     boolean isWithinDinner = dinnerStart != null && dinnerEnd != null
-    		    && time != null
-    		    && !time.isBefore(dinnerStart) && time.isBefore(dinnerEnd);
-     
-     if (!(isWithinLunch || isWithinDinner)) {
-         result.rejectValue("visitTime", null, "予約は営業時間内に限ります");
-         model.addAttribute("restaurant", restaurant);
-         return "reservations/confirm";
-     }
-
+        if (!reservationService.isWithinBusinessHours(restaurant, form.getVisitTime())) {
+            result.rejectValue("visitTime", null, "予約は営業時間内に限ります");
+            model.addAttribute("restaurant", restaurant);
+            return "reservations/confirm";
+        }
 
         Reservation reservation = new Reservation();
         reservation.setUser(user);
@@ -104,6 +119,7 @@ public class ReservationController {
         reservation.setVisitDate(form.getVisitDate());
         reservation.setVisitTime(form.getVisitTime());
         reservation.setNumberOfPeople(form.getNumberOfPeople());
+
         reservationService.saveReservation(reservation);
 
         return "redirect:/reservations/complete";
@@ -143,7 +159,7 @@ public class ReservationController {
         }
 
         Reservation reservation = reservationService.findById(reservationId)
-                .orElseThrow(() -> new IllegalArgumentException("予約が見つかりません"));
+            .orElseThrow(() -> new IllegalArgumentException("予約が見つかりません"));
 
         if (!reservation.getUser().getId().equals(user.getId())) {
             return "error/access-denied";
@@ -160,10 +176,32 @@ public class ReservationController {
         model.addAttribute("reservationForm", form);
         model.addAttribute("reservation", reservation);
         model.addAttribute("restaurant", restaurant);
+        model.addAttribute("minutes", Arrays.asList(0, 30));
+
+        // ☀ 昼時間リスト
+        if (restaurant.getLunchStart() != null && restaurant.getLunchEnd() != null) {
+            List<Integer> lunchHours =
+                IntStream.range(restaurant.getLunchStart().getHour(), restaurant.getLunchEnd().getHour())
+                         .boxed()
+                         .toList();
+            model.addAttribute("lunchHours", lunchHours);
+        } else {
+            model.addAttribute("lunchUnavailable", true);
+        }
+
+        // 🌙 夜時間リスト
+        if (restaurant.getDinnerStart() != null && restaurant.getDinnerEnd() != null) {
+            List<Integer> dinnerHours =
+                IntStream.range(restaurant.getDinnerStart().getHour(), restaurant.getDinnerEnd().getHour())
+                         .boxed()
+                         .toList();
+            model.addAttribute("dinnerHours", dinnerHours);
+        } else {
+            model.addAttribute("dinnerUnavailable", true);
+        }
 
         return "reservations/edit";
     }
-
 
     @PostMapping("/update")
     public String updateReservation(@ModelAttribute @Valid ReservationForm form,
@@ -185,19 +223,34 @@ public class ReservationController {
         if (result.hasErrors()) {
             model.addAttribute("reservation", reservation);
             model.addAttribute("restaurant", restaurant);
+            model.addAttribute("reservationForm", form); 
+            model.addAttribute("minutes", List.of(0, 30));
+            return "reservations/edit";
+        }
+        
+        if (reservationService.isHoliday(restaurant, form.getVisitDate().getDayOfWeek())) {
+            result.rejectValue("visitDate", null, "定休日のため予約できません");
+            model.addAttribute("reservation", reservation);
+            model.addAttribute("restaurant", restaurant);
+            model.addAttribute("reservationForm", form); 
+            model.addAttribute("minutes", List.of(0, 30));
             return "reservations/edit";
         }
 
-        boolean isWithinLunch = !form.getVisitTime().isBefore(restaurant.getLunchStart())
-                && form.getVisitTime().isBefore(restaurant.getLunchEnd());
+        boolean isWithinLunch = restaurant.getLunchStart() != null && restaurant.getLunchEnd() != null &&
+        	    !form.getVisitTime().isBefore(restaurant.getLunchStart()) &&
+        	    form.getVisitTime().isBefore(restaurant.getLunchEnd());
 
-        boolean isWithinDinner = !form.getVisitTime().isBefore(restaurant.getDinnerStart())
-                && form.getVisitTime().isBefore(restaurant.getDinnerEnd());
+        boolean isWithinDinner = restaurant.getDinnerStart() != null && restaurant.getDinnerEnd() != null &&
+        	    !form.getVisitTime().isBefore(restaurant.getDinnerStart()) &&
+        	    form.getVisitTime().isBefore(restaurant.getDinnerEnd());
 
         if (!(isWithinLunch || isWithinDinner)) {
             result.rejectValue("visitTime", null, "営業時間外の時間は選べません");
             model.addAttribute("reservation", reservation);
             model.addAttribute("restaurant", restaurant);
+            model.addAttribute("reservationForm", form);
+            model.addAttribute("minutes", List.of(0, 30));
             return "reservations/edit";
         }
 

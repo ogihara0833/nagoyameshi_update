@@ -26,7 +26,7 @@
                   <p><strong>予約日：</strong> <span th:text="${reservationForm.visitDate}">2025-08-01</span></p>
                   <p><strong>予約時間：</strong> <span th:text="${#temporals.format(reservationForm.visitTime, 'HH:mm')}">19:00</span></p>
                   <p><strong>人数：</strong> <span th:text="${reservationForm.numberOfPeople}">2</span> 名</p>
-                  <p><strong>定休日：</strong> <span th:text="${restaurant.holiday}">なし</span></p>
+                  <p><strong>定休日：</strong> <span th:text="${restaurant.holidays}">なし</span></p>
                   <p><strong>昼営業時間：</strong> 
                     <span th:if="${restaurant.lunchStart != null}" 
                           th:text="${#temporals.format(restaurant.lunchStart, 'HH:mm')} + '〜' + ${#temporals.format(restaurant.lunchEnd, 'HH:mm')}"></span>

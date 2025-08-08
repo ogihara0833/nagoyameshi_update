@@ -136,11 +136,24 @@
                   <input type="tel" class="form-control" th:field="*{phoneNumber}" placeholder="例：052-123-4567">
                   <div class="text-danger small" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div>
                 </div>
-                <!-- 定休日（任意項目） -->
-                <div class="mb-4">
-                  <label class="form-label">定休日</label>
-                  <input type="text" class="form-control" th:field="*{holiday}" placeholder="例：水曜日">
-                </div>
+				<!-- 定休日 -->
+				<div class="mb-4">
+				  <label class="form-label">定休日</label>
+				  <div class="d-flex flex-wrap gap-3">
+				    <div th:each="day : ${T(java.time.DayOfWeek).values()}">
+						<input type="checkbox"
+						       th:id="'holiday-' + ${day.name()}"
+						       th:name="closedDays"
+						       th:value="${day.name()}"
+						       th:checked="${restaurantEditForm.closedDays != null and restaurantEditForm.closedDays.contains(day)}"
+						       class="form-check-input" />
+				      <label th:for="'holiday-' + ${day.name()}"
+				             th:text="${day.getDisplayName(T(java.time.format.TextStyle).SHORT, T(java.util.Locale).JAPAN)}"
+				             class="form-check-label me-3"></label>
+				    </div>
+				  </div>
+				  <div class="text-danger small" th:if="${#fields.hasErrors('closedDays')}" th:errors="*{closedDays}"></div>
+				</div>
                 <!-- 更新ボタン -->
                 <div class="text-center">
                   <button type="submit" class="btn nagoyameshi-btn text-white shadow-sm">更新</button>

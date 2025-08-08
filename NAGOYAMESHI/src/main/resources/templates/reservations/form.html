@@ -31,12 +31,39 @@
             <div class="mb-3">
               <label for="visitDate" class="form-label">予約日</label>
               <input type="date" id="visitDate" class="form-control" th:field="*{visitDate}" required>
+              <!-- 🚫 定休日メッセージ -->
+              <div th:if="${restaurant.holidays.contains(reservationForm.visitDate?.dayOfWeek)}"
+                   class="text-danger mt-2">
+                この日は定休日のため、予約できません。
+              </div>
             </div>
 
-            <div class="mb-3">
-              <label for="visitTime" class="form-label">予約時間</label>
-              <input type="time" id="visitTime" class="form-control" th:field="*{visitTime}" required>
-            </div>
+			<div class="mb-3">
+			  <label for="visitTime" class="form-label">予約時間</label>
+			  <select id="visitTime" class="form-select" th:field="*{visitTime}" required>
+			    <option value="">-- 時刻を選択 --</option>
+
+			    <optgroup label="☀ 昼" th:if="${restaurant.lunchStart != null and restaurant.lunchEnd != null}">
+			      <th:block th:each="hour : ${#numbers.sequence(restaurant.lunchStart.hour, restaurant.lunchEnd.hour - 1)}">
+			        <th:block th:each="minute : ${minutes}">
+			          <option th:value="${T(java.time.LocalTime).of(hour, minute)}"
+			                  th:text="${hour + '時' + (minute == 0 ? '00' : '30') + '分'}">
+			          </option>
+			        </th:block>
+			      </th:block>
+			    </optgroup>
+
+			    <optgroup label="🌙 夜" th:if="${restaurant.dinnerStart != null and restaurant.dinnerEnd != null}">
+			      <th:block th:each="hour : ${#numbers.sequence(restaurant.dinnerStart.hour, restaurant.dinnerEnd.hour - 1)}">
+			        <th:block th:each="minute : ${minutes}">
+			          <option th:value="${T(java.time.LocalTime).of(hour, minute)}"
+			                  th:text="${hour + '時' + (minute == 0 ? '00' : '30') + '分'}">
+			          </option>
+			        </th:block>
+			      </th:block>
+			    </optgroup>
+			  </select>
+			</div>
 
             <div class="mb-3">
               <label for="numberOfPeople" class="form-label">人数</label>

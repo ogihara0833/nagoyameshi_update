@@ -2,10 +2,11 @@ package com.example.nagoyameshi.form;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
-import java.util.List;
+import java.util.Set;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -62,8 +63,9 @@ public class RestaurantRegisterForm {
     @NotBlank(message = "電話番号を入力してください。")
     private String phoneNumber;
 
-    private String holiday;
-
+    @NotEmpty(message = "定休日を選択してください。")
+    private Set<DayOfWeek> closedDays;
+    
     private MultipartFile mainImageFile;
     private MultipartFile menuImageFile;
 
@@ -71,6 +73,6 @@ public class RestaurantRegisterForm {
     private String imageName;
     private String menuImageName;
     
-    private List<DayOfWeek> holidays;
+    
 
 }

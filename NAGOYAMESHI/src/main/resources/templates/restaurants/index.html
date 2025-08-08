@@ -55,6 +55,7 @@
                 <th>住所</th>
                 <th>価格帯</th>
                 <th>営業時間</th>
+				<th>定休日</th>
                 <th></th>
               </tr>
             </thead>
@@ -77,6 +78,16 @@
                   <span th:if="${restaurant.dinnerStart != null}"
                         th:text="'夜：' + ${#temporals.format(restaurant.dinnerStart, 'HH:mm')} + '〜' + ${#temporals.format(restaurant.dinnerEnd, 'HH:mm')}"></span>
                 </td>
+				<td>
+				  <div th:if="${restaurant.holidays != null and !restaurant.holidays.isEmpty()}">
+				    <span th:each="day, iterStat : ${restaurant.holidays}">
+				      <span th:text="${day.getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).JAPANESE)}"></span>
+				      <span th:if="${!iterStat.last}">、</span>
+				    </span>
+				  </div>
+				  <div th:if="${restaurant.holidays == null or restaurant.holidays.isEmpty()}">なし</div>
+				</td>
+				
                 <td>
                   <a class="btn btn-sm btn-outline-primary"
                      th:href="@{/restaurants/{id}(id=${restaurant.id})}">詳細</a>
